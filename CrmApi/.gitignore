@@ -1,0 +1,23 @@
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+[Ll]og/
+[Ll]ogs/
+.vs/
+*.user
+*.userosscache
+*.suo
+*.cache
+*.rsuser
+.idea/
+*.nupkg
+**/packages/
+.DS_Store
+Thumbs.db
+.env
+.env.*
+node_modules/
+dist/
+
+# Local distribution artifact
+CrmApi-portable.zip

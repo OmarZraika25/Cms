@@ -1,0 +1,24 @@
+# OS / editor
+.DS_Store
+.vscode/
+.vs/
+
+# Node
+node_modules/
+frontend/dist/
+
+# .NET
+**/bin/
+**/obj/
+*.user
+*.userosscache
+*.suo
+*.cache
+*.rsuser
+
+# env / secrets
+.env
+.env.*
+
+# Local distribution artifact
+CrmApi-portable.zip
