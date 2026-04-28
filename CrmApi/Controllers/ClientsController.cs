@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CrmApi.Data;
 using CrmApi.DTOs;
 using CrmApi.Models;
+using CrmApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,10 +15,12 @@ namespace CrmApi.Controllers
     public class ClientsController : ControllerBase
     {
         private readonly AppDbContext _db;
+        private readonly ClientQueryService _clientQueryService;
 
-        public ClientsController(AppDbContext db)
+        public ClientsController(AppDbContext db, ClientQueryService clientQueryService)
         {
             _db = db;
+            _clientQueryService = clientQueryService;
         }
 
         private int GetUserId()
@@ -26,57 +29,19 @@ namespace CrmApi.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<object>> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 10)
+        public async Task<ActionResult<PagedClientsDto>> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 10)
         {
             var userId = GetUserId();
-            page = Math.Max(page, 1);
-            pageSize = Math.Clamp(pageSize, 1, 100);
-
-            var query = _db.Clients
-                .Where(c => c.UserId == userId)
-                .Select(c => new
-                {
-                    c.Id,
-                    c.Name,
-                    c.Email,
-                    c.Phone,
-                    c.PropertyId,
-                    PropertyTitle = c.Property!.Title
-                });
-
-            var totalCount = await query.CountAsync();
-            var clients = await query
-                .OrderByDescending(c => c.Id)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync();
-
-            return Ok(new
-            {
-                Items = clients,
-                Page = page,
-                PageSize = pageSize,
-                TotalCount = totalCount,
-                TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize)
-            });
+            var result = await _clientQueryService.GetPagedAsync(userId, page, pageSize);
+            return Ok(result);
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Client>> GetById(int id)
+        public async Task<ActionResult<ClientListItemDto>> GetById(int id)
         {
             var userId = GetUserId();
 
-            var client = await _db.Clients.Where(c => c.Id == id && c.UserId == userId)
-                .Select(c => new
-                {
-                    c.Id,
-                    c.Name,
-                    c.Email,
-                    c.Phone,
-                    c.PropertyId,
-                    PropertyTitle = c.Property!.Title
-                })
-                .FirstOrDefaultAsync();
+            var client = await _clientQueryService.GetByIdAsync(userId, id);
 
             if (client == null)
                 return NotFound(new { message = "Client not found." });
@@ -107,13 +72,13 @@ namespace CrmApi.Controllers
             _db.Clients.Add(client);
             await _db.SaveChangesAsync();
 
-            var createdClient = new
+            var createdClient = new ClientListItemDto
             {
-                client.Id,
-                client.Name,
-                client.Email,
-                client.Phone,
-                client.PropertyId,
+                Id = client.Id,
+                Name = client.Name,
+                Email = client.Email,
+                Phone = client.Phone,
+                PropertyId = client.PropertyId,
                 PropertyTitle = property.Title
             };
 
